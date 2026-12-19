@@ -1,4 +1,5 @@
 :root {
+    color-scheme: light dark;
     --color-canvas-default: #ffffff;
     --color-canvas-subtle: #f6f8fa;
     --color-canvas-inset: #eff2f5;
@@ -22,6 +23,28 @@
     background: var(--color-canvas-default);
 }
 
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-canvas-default: #0d1117;
+        --color-canvas-subtle: #161b22;
+        --color-canvas-inset: #010409;
+        --color-border-default: #30363d;
+        --color-border-muted: #21262d;
+        --color-fg-default: #e6edf3;
+        --color-fg-muted: #9198a1;
+        --color-fg-subtle: #6e7681;
+        --color-accent-fg: #4493f8;
+        --color-accent-emphasis: #1f6feb;
+        --color-accent-subtle: #0c2d6b;
+        --color-success-fg: #3fb950;
+        --color-danger-fg: #f85149;
+        --color-btn-bg: #212830;
+        --color-btn-border: #3d444d;
+        --color-btn-hover: #262c36;
+        --shadow-small: 0 0 transparent;
+    }
+}
+
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; }
 body { margin: 0; background: var(--color-canvas-default); color: var(--color-fg-default); font-size: 14px; line-height: 1.5; }
@@ -32,8 +55,8 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 
 .site-header { background: var(--color-canvas-default); border-bottom: 1px solid var(--color-border-default); }
 .header-inner { max-width: 1280px; min-height: 64px; margin: 0 auto; padding: 0 32px; display: flex; align-items: flex-end; gap: 26px; }
-.github-mark { width: 32px; height: 32px; color: #25292e; display: inline-flex; align-items: center; justify-content: center; margin: 0 0 15px 0; flex: 0 0 auto; }
-.github-mark svg { width: 32px; height: 32px; }
+.github-mark { inline-size: 32px; block-size: 32px; color: var(--color-fg-default); display: inline-flex; align-items: center; justify-content: center; margin: 0 0 15px 0; flex: 0 0 32px; }
+.github-mark svg { display: block; inline-size: 100%; block-size: 100%; aspect-ratio: 1; flex: none; }
 .profile-tabs { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
 .profile-tab { color: var(--color-fg-default); font-weight: 500; padding: 14px 10px 13px; border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .profile-tab:hover { color: var(--color-fg-default); text-decoration: none; border-bottom-color: var(--color-border-default); }
@@ -205,8 +228,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 720px) {
     .header-inner { min-height: 58px; padding: 0 16px; gap: 16px; }
-    .github-mark { margin-bottom: 13px; width: 26px; height: 26px; }
-    .github-mark svg { width: 26px; height: 26px; }
+    .github-mark { inline-size: 26px; block-size: 26px; flex-basis: 26px; margin-bottom: 13px; }
     .profile-tab { padding: 13px 7px 11px; font-size: 13px; }
     .page-shell { display: block; padding: 22px 16px 36px; }
     .sidebar { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 16px; margin-bottom: 26px; }
@@ -235,4 +257,20 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
     .admin-stat-grid { grid-template-columns: 1fr; }
     .install-grid { grid-template-columns: 1fr; }
     .admin-card { padding: 17px; }
+}
+
+@media (prefers-color-scheme: dark) {
+    .profile-avatar { border-color: rgba(240,246,252,.1); }
+    .follow-button:hover, .primary-button:hover { border-color: #6e7681; }
+    .language i { border-color: rgba(240,246,252,.1); }
+    .contribution-day { border-color: rgba(240,246,252,.06); filter: brightness(.72) saturate(1.15); }
+    .contribution-day--empty { background-color: #ebedf0b2 !important; filter: none; }
+    .contribution-legend i { filter: brightness(.72) saturate(1.15); }
+    .repo-search-wrap input:focus, .admin-input:focus, .admin-textarea:focus { border-color: #1f6feb; outline-color: rgba(31,111,235,.4); }
+    .admin-button { background: #238636; border-color: rgba(240,246,252,.1); }
+    .admin-button:hover { background: #2ea043; }
+    .admin-button--danger { background: #da3633; }
+    .admin-button--danger:hover { background: #f85149; }
+    .flash-message--success { color: #3fb950; background: #0f2d1c; border-color: #1f6b36; }
+    .flash-message--error { color: #ff7b72; background: #341a1c; border-color: #8e3639; }
 }

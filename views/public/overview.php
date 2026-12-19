@@ -78,7 +78,7 @@ $contributions = is_array($contributions ?? null) ? $contributions : null;
                                 $count = (int)($day['contributionCount'] ?? 0);
                                 $date = (string)($day['date'] ?? '');
                                 ?>
-                                <span class="contribution-day" style="background-color:<?= e($color) ?>" title="<?= e(number_format($count) . ' contributions on ' . $date) ?>"></span>
+                                <span class="contribution-day<?= $count === 0 ? ' contribution-day--empty' : '' ?>" style="background-color:<?= e($color) ?>" title="<?= e(number_format($count) . ' contributions on ' . $date) ?>"></span>
                             <?php endforeach; ?>
                         </div>
                     <?php endforeach; ?>

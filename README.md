@@ -19,7 +19,7 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 4. Make sure `config/`, `cache/` and `storage/` are writable by the PHP account during installation. Start with directory mode `755`; the installer creates `config/database.local.php` with mode `600`.
 5. Open `/panel`. Enter the database connection details and create the first administrator account.
 6. Sign in and open **GitHub** settings. The default account is `jalalbagheri95`; change it if needed.
-7. Optionally add a GitHub Personal Access Token to enable pinned repositories and the contribution calendar through GraphQL. The token remains server-side.
+7. Optionally add a GitHub Personal Access Token to enable pinned repositories and the contribution calendar through GraphQL. The token remains server-side. For a classic token, use the minimum scopes described below.
 8. Add or edit social links under **Settings**.
 
 > The installer does not create the database or database user in cPanel. That must be done first from the hosting control panel.
@@ -28,6 +28,8 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 
 - REST API: profile, public repositories, organizations and profile README.
 - GraphQL API: pinned repositories and contribution calendar. GitHub GraphQL requires authentication, so configure a token for these sections.
+- For a **classic personal access token**, select `public_repo` to load pinned repository details. Add `read:user` if you want private and internal repository contributions included in the contribution calendar. This application only reads data, but GitHub's `public_repo` scope also grants write access to public repositories; do not grant the broader `repo` or `user` scopes.
+- The REST requests for public profile, repositories, organizations and README data work without a token. The token is used for GraphQL features and stays on the server.
 - Data and complete public-page HTML are cached for **12 hours** by default.
 - When data expires, the next public request attempts a refresh. If GitHub is unavailable, the last valid data is used where available. If page rendering fails, the previous HTML page is served as stale-if-error when possible.
 - Admin **Fetch latest GitHub data now** performs a full refresh. The HTML page cache is cleared only after all enabled data sources have refreshed successfully.
