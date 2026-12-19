@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config/bootstrap.php';
+
+$installationStatus = Database::installationStatus();
+if ($installationStatus === false) {
+    http_response_code(503);
+    echo render_public_layout('errors/503', [
+        'title' => 'Setup required',
+        'activeTab' => '',
+        'profile' => null,
+        'organizations' => [],
+        'socialLinks' => [],
+    ]);
+    exit;
+}
+
+if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+    header('Allow: GET, HEAD');
+    http_response_code(405);
+    echo render_public_layout('errors/405', [
+        'title' => 'Method not allowed',
+        'activeTab' => '',
+        'profile' => null,
+        'organizations' => [],
+        'socialLinks' => [],
+    ]);
+    exit;
+}
+
+$path = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+$path = '/' . trim($path, '/');
+if ($path === '/') {
+    $route = 'overview';
+} elseif ($path === '/repositories') {
+    $route = 'repositories';
+} else {
+    render_error_page(404);
+    exit;
+}
+
+if ($installationStatus === null) {
+    $fallbackHtml = PageCache::get($route, Cache::DEFAULT_TTL) ?? PageCache::getStale($route);
+    if ($fallbackHtml !== null) {
+        header('X-Profile-Cache: stale-if-database-unavailable');
+        header('Content-Type: text/html; charset=UTF-8');
+        echo $fallbackHtml;
+        exit;
+    }
+    http_response_code(503);
+    echo render_public_layout('errors/503', [
+        'title' => 'Database unavailable',
+        'activeTab' => '',
+        'profile' => null,
+        'organizations' => [],
+        'socialLinks' => [],
+    ]);
+    exit;
+}
+
+$ttl = Cache::ttl();
+$cachedHtml = PageCache::get($route, $ttl);
+if ($cachedHtml !== null) {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo $cachedHtml;
+    exit;
+}
+
+try {
+    $github = new GithubService();
+    $profile = $github->profile();
+    $organizations = $github->organizations();
+    $socialLinks = get_social_links();
+
+    $data = [
+        'title' => $route === 'repositories' ? 'Repositories' : 'Overview',
+        'activeTab' => $route,
+        'profile' => $profile,
+        'organizations' => $organizations,
+        'socialLinks' => $socialLinks,
+    ];
+
+    if ($route === 'overview') {
+        $data['readmeHtml'] = $github->readmeHtml();
+        $data['pinnedRepositories'] = $github->pinnedRepositories();
+        $data['contributions'] = $github->contributions();
+        $view = 'public/overview';
+    } else {
+        $data['repositories'] = $github->repositories();
+        $view = 'public/repositories';
+    }
+
+    $html = render_public_layout($view, $data);
+    try {
+        PageCache::put($route, $html);
+    } catch (Throwable $cacheException) {
+        Logger::warning('Could not write public HTML cache.', ['route' => $route, 'error' => $cacheException->getMessage()]);
+    }
+
+    header('Content-Type: text/html; charset=UTF-8');
+    echo $html;
+} catch (Throwable $exception) {
+    Logger::error('Public page rendering failed.', [
+        'route' => $route,
+        'error' => $exception->getMessage(),
+        'file' => $exception->getFile(),
+        'line' => $exception->getLine(),
+    ]);
+    $staleHtml = PageCache::getStale($route);
+    if ($staleHtml !== null) {
+        header('X-Profile-Cache: stale-if-error');
+        header('Content-Type: text/html; charset=UTF-8');
+        echo $staleHtml;
+        exit;
+    }
+    render_error_page(500);
+}

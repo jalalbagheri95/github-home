@@ -1,0 +1,11 @@
+# Jim's Developer Profile
+
+This website is a lightweight, self-hosted developer profile.
+
+- The Overview page contains the owner's GitHub profile README, selected repositories and (when configured) a contribution calendar.
+- The Repositories page lists public repositories retrieved from the official GitHub API.
+- Profile information and public repository data are refreshed from GitHub and cached for 12 hours by default.
+- Social links are managed by the site owner and may be updated through the admin panel.
+- The administration area is located at /panel and is not intended for public indexing.
+
+The public profile is the source of truth for current profile content. GitHub remains the source of truth for repository and contribution data.
