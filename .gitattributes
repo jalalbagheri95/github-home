@@ -3,3 +3,4 @@
 .git* export-ignore
 cache export-ignore
 cache/** export-ignore
+/release export-ignore
