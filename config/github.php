@@ -199,7 +199,7 @@ final class GithubService
         $query = <<<'GRAPHQL'
 query ProfileData($login: String!) {
   user(login: $login) {
-    pinnedItems(first: 6, types: REPOSITORY) {
+    pinnedItems(first: 6, types: [REPOSITORY]) {
       nodes {
         ... on Repository {
           id
@@ -237,17 +237,26 @@ GRAPHQL;
             ['query' => $query, 'variables' => ['login' => $this->username]]
         );
         $decoded = json_decode($response['body'], true);
-        if (!is_array($decoded) || !empty($decoded['errors'])) {
-            $message = is_array($decoded) ? (string)($decoded['errors'][0]['message'] ?? 'GraphQL request failed.') : 'Invalid GraphQL response.';
-            throw new RuntimeException('GitHub GraphQL: ' . $message);
+        if (!is_array($decoded)) {
+            throw new RuntimeException('GitHub GraphQL returned invalid JSON.');
         }
         $user = $decoded['data']['user'] ?? null;
         if (!is_array($user)) {
-            throw new RuntimeException('GitHub GraphQL did not return the requested user.');
+            $message = (string)($decoded['errors'][0]['message'] ?? 'GitHub GraphQL did not return the requested user.');
+            throw new RuntimeException('GitHub GraphQL: ' . $message);
         }
+        if (!empty($decoded['errors'])) {
+            $messages = array_values(array_filter(array_map(
+                static fn($error): string => is_array($error) ? (string)($error['message'] ?? '') : '',
+                $decoded['errors']
+            )));
+            Logger::warning('GitHub GraphQL returned partial profile data.', ['errors' => $messages]);
+        }
+        $pinned = $user['pinnedItems']['nodes'] ?? [];
+        $calendar = $user['contributionsCollection']['contributionCalendar'] ?? null;
         return [
-            'pinned' => $user['pinnedItems']['nodes'] ?? [],
-            'contributions' => $user['contributionsCollection']['contributionCalendar'] ?? null,
+            'pinned' => is_array($pinned) ? array_values(array_filter($pinned, 'is_array')) : [],
+            'contributions' => is_array($calendar) ? $calendar : null,
         ];
     }
 
@@ -334,8 +343,8 @@ GRAPHQL;
     }
 
     /**
-     * Refresh all remote data as a unit. Existing cache files remain intact unless
-     * every required endpoint succeeds. GraphQL data is refreshed when a token exists.
+     * Refresh required REST data together. GraphQL is optional and must not block
+     * profile/repository refreshes when a token lacks a permission or GitHub is down.
      */
     public function refreshAll(): array
     {
@@ -343,25 +352,39 @@ GRAPHQL;
         $fresh['profile'] = $this->rest('/users/' . rawurlencode($this->username));
         $fresh['repositories'] = $this->publicRepositories();
         $fresh['organizations'] = $this->restCollection('/users/' . rawurlencode($this->username) . '/orgs');
-
         $fresh['readme'] = $this->fetchReadmeHtml();
 
-        if ($this->token !== null) {
-            $graph = $this->graphql();
-            $fresh['graphql'] = $graph;
-        }
-
+        // Commit required data first. Optional GraphQL failures must not discard it.
         Cache::writeJsonBatch($fresh);
-        if ($this->token === null) {
+        $graphqlError = null;
+        if ($this->token !== null) {
+            try {
+                $graph = $this->graphql();
+                Cache::writeJson('graphql', $graph);
+                $fresh['graphql'] = $graph;
+            } catch (Throwable $exception) {
+                $graphqlError = $exception->getMessage();
+                Logger::warning('GitHub GraphQL refresh failed; previous GraphQL cache was preserved.', [
+                    'username' => $this->username,
+                    'error' => $graphqlError,
+                ]);
+            }
+        } else {
             Cache::deleteData('graphql');
         }
+
         PageCache::clearAll();
-        Logger::info('GitHub data refreshed successfully.', ['username' => $this->username, 'sections' => array_keys($fresh)]);
+        Logger::info('GitHub data refresh completed.', [
+            'username' => $this->username,
+            'sections' => array_keys($fresh),
+            'graphql_error' => $graphqlError,
+        ]);
 
         return [
             'username' => $this->username,
             'sections' => array_keys($fresh),
             'graphql_enabled' => $this->token !== null,
+            'graphql_error' => $graphqlError,
         ];
     }
 

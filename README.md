@@ -80,7 +80,7 @@ If Apache does not honor `.htaccess`, ask the host to enable `mod_rewrite` and `
 ## Application updates
 
 - The admin panel checks the latest stable release from `jalalbagheri95/github-home`.
-- Publish a GitHub Release with a semantic version tag such as `v1.0.1` and upload a ZIP asset named `github-home-1.0.1.zip`.
+- Publish a GitHub Release with a semantic version tag such as `v1.0.2` and upload a ZIP asset named `github-home-1.0.2.zip`.
 - Build the ZIP from the release tag with `sh scripts/build-release.sh X.Y.Z`. The archive contains application files at its root, not inside a wrapper directory, and the script verifies the ZIP and prints its SHA-256 checksum. Upload the resulting `release/github-home-X.Y.Z.zip` to the matching GitHub Release. GitHub's release asset API must report a SHA-256 digest; the updater refuses assets without one.
 - The updater verifies the asset digest, checks archive paths and file types, stages files, and backs up every replaced file under `storage/updates/backups/` before installation. It does not overwrite `config/database.local.php`, `cache/` or `storage/`, and does not delete files.
 - Releases that require database schema changes must include a separately reviewed migration process. The updater intentionally does not execute SQL migrations automatically.

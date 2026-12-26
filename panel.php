@@ -120,7 +120,11 @@ function panel_handle_post(?array $admin): void
 
         case 'refresh_github':
             $result = (new GithubService())->refreshAll();
-            flash('success', 'اطلاعات گیت‌هاب با موفقیت دریافت و کش صفحات پاک‌سازی شد.');
+            if (!empty($result['graphql_error'])) {
+                flash('error', 'اطلاعات اصلی دریافت شد، اما داده‌های GraphQL کامل نشد: ' . $result['graphql_error'] . ' جزئیات بیشتر در گزارش‌ها ثبت شده است.');
+            } else {
+                flash('success', 'اطلاعات گیت‌هاب با موفقیت دریافت و کش صفحات پاک‌سازی شد.');
+            }
             redirect_to('panel/github');
 
         case 'check_update':

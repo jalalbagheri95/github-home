@@ -11,8 +11,8 @@ $socialLinks = is_array($socialLinks ?? null) ? $socialLinks : [];
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Developer profile, open-source projects and repositories.">
     <title><?= e(($title ?? 'Overview') . ' · ' . app_title()) ?></title>
-    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.1">
-    <script src="/assets/js/main.js?v=1.0.0" defer></script>
+    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.2">
+    <script src="/assets/js/main.js?v=1.0.2" defer></script>
 </head>
 <body>
     <?php require APP_ROOT . '/views/public/partials/header.php'; ?>

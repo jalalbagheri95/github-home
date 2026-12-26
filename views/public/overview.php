@@ -38,7 +38,7 @@ $contributions = is_array($contributions ?? null) ? $contributions : null;
                 <?php endforeach; ?>
             </div>
         <?php else: ?>
-            <p class="empty-state">No pinned repositories were returned by GitHub.</p>
+            <p class="empty-state">No repositories are pinned to this GitHub profile yet. Pin up to six repositories on GitHub to show them here.</p>
         <?php endif; ?>
     <?php else: ?>
         <div class="notice-box">
