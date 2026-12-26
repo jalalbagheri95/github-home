@@ -37,6 +37,14 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 - Admin **Fetch latest GitHub data now** performs a full refresh. The HTML page cache is cleared only after all enabled data sources have refreshed successfully.
 - A failed refresh does not intentionally delete previously valid cache data.
 
+## SEO and social sharing
+
+- Public pages include canonical URLs, page descriptions, Open Graph metadata and Twitter large-image card metadata.
+- A 1200×630 PNG social preview is served from `assets/images/social-card.png`.
+- JSON-LD describes the public profile as a Schema.org `ProfilePage` with a `Person` main entity and configured social profiles in `sameAs`; the repositories page is marked as a `CollectionPage`.
+- The GitHub-mark favicon is available as SVG and PNG, with an Apple touch icon for mobile bookmarks.
+- Admin pages remain `noindex,nofollow` and do not emit public profile structured data.
+
 ## Routes
 
 - `/` — Overview

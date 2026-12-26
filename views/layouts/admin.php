@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title><?= e(($title ?? 'Admin') . ' · Profile settings') ?></title>
-    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.3">
-    <script src="/assets/js/admin.js?v=1.0.3" defer></script>
+    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.4">
+    <script src="/assets/js/admin.js?v=1.0.4" defer></script>
 </head>
 <body>
     <header class="site-header">

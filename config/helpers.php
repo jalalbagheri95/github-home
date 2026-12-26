@@ -8,8 +8,10 @@ function e(mixed $value): string
 
 function app_url(string $path = ''): string
 {
-    $base = rtrim((string)($_SERVER['HTTP_HOST'] ?? ''), '/');
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $base = strtolower(rtrim((string)($_SERVER['HTTP_HOST'] ?? ''), '/'));
+    if ($base !== '' && !preg_match('/\A[a-z0-9.-]+(?::[0-9]{1,5})?\z/i', $base)) $base = '';
+    $forwardedProto = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    $scheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwardedProto === 'https') ? 'https' : 'http';
     if ($base === '') {
         return '/' . ltrim($path, '/');
     }
