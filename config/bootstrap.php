@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const APP_ROOT = __DIR__ . '/..';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 if (PHP_VERSION_ID < 80300) {
     http_response_code(500);
@@ -14,6 +14,7 @@ require_once APP_ROOT . '/config/logger.php';
 require_once APP_ROOT . '/config/security.php';
 require_once APP_ROOT . '/config/cache.php';
 require_once APP_ROOT . '/config/github.php';
+require_once APP_ROOT . '/config/updater.php';
 require_once APP_ROOT . '/config/helpers.php';
 
 Cache::boot();

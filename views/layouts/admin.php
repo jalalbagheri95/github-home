@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <title><?= e(($title ?? 'Admin') . ' · Profile settings') ?></title>
     <link rel="stylesheet" href="/assets/css/main.css?v=1.0.1">
-    <script src="/assets/js/admin.js?v=1.0.0" defer></script>
+    <script src="/assets/js/admin.js?v=1.0.1" defer></script>
 </head>
 <body>
     <header class="site-header">

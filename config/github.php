@@ -118,8 +118,27 @@ final class GithubService
     public function __construct()
     {
         $this->username = self::username();
-        $token = Database::getSetting('github_token', '');
-        $this->token = is_string($token) && trim($token) !== '' ? trim($token) : null;
+        $storedToken = (string)(Database::getSetting('github_token', '') ?? '');
+        $token = Security::decryptSecret($storedToken);
+        $this->token = trim($token) !== '' ? trim($token) : null;
+        // Migrate legacy plaintext tokens on first use without requiring user action.
+        if ($this->token !== null && !Security::isEncryptedSecret($storedToken)) {
+            Database::setSetting('github_token', Security::encryptSecret($this->token));
+            Logger::info('Legacy GitHub token encrypted during migration.');
+        }
+    }
+
+    public static function validateToken(string $token): array
+    {
+        if ($token === '') {
+            throw new InvalidArgumentException('GitHub token is empty.');
+        }
+        $user = GithubHttp::json('https://api.github.com/user', $token);
+        $login = (string)($user['login'] ?? '');
+        if ($login === '') {
+            throw new RuntimeException('GitHub did not return the authenticated account for this token.');
+        }
+        return ['login' => $login, 'name' => (string)($user['name'] ?? '')];
     }
 
     public static function username(): string

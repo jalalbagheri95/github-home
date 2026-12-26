@@ -3,5 +3,6 @@
     <a class="<?= ($activePage ?? '') === 'github' ? 'is-active' : '' ?>" href="/panel/github">GitHub</a>
     <a class="<?= ($activePage ?? '') === 'settings' ? 'is-active' : '' ?>" href="/panel/settings">Settings</a>
     <a class="<?= ($activePage ?? '') === 'security' ? 'is-active' : '' ?>" href="/panel/security">Security</a>
+    <a class="<?= ($activePage ?? '') === 'update' ? 'is-active' : '' ?>" href="/panel/update">Updates</a>
     <a class="<?= ($activePage ?? '') === 'logs' ? 'is-active' : '' ?>" href="/panel/logs">Logs</a>
 </nav>

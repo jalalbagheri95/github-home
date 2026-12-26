@@ -30,6 +30,8 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 - GraphQL API: pinned repositories and contribution calendar. GitHub GraphQL requires authentication, so configure a token for these sections.
 - For a **classic personal access token**, select `public_repo` to load pinned repository details. Add `read:user` if you want private and internal repository contributions included in the contribution calendar. This application only reads data, but GitHub's `public_repo` scope also grants write access to public repositories; do not grant the broader `repo` or `user` scopes.
 - The REST requests for public profile, repositories, organizations and README data work without a token. The token is used for GraphQL features and stays on the server.
+- Tokens submitted in **Admin → GitHub** are validated against GitHub's authenticated-user endpoint and encrypted with AES-256-GCM using the per-installation `app_key` stored in `config/database.local.php`. Existing plaintext tokens are encrypted automatically on first use of the GitHub service or GitHub settings page.
+- A token configured only as `GH_ACCESS_TOKEN` in a `.env` file is not read by this application. Configure it through **Admin → GitHub**; `.env` is excluded from deployment packages.
 - Data and complete public-page HTML are cached for **12 hours** by default.
 - When data expires, the next public request attempts a refresh. If GitHub is unavailable, the last valid data is used where available. If page rendering fails, the previous HTML page is served as stale-if-error when possible.
 - Admin **Fetch latest GitHub data now** performs a full refresh. The HTML page cache is cleared only after all enabled data sources have refreshed successfully.
@@ -44,6 +46,7 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 - `/panel/settings` — Social links and debug mode
 - `/panel/security` — Change admin password
 - `/panel/logs` — Read, download and clear application logs
+- `/panel/update` — Check and install stable GitHub releases
 
 Unknown public routes return the dedicated 404 page. Admin routes always go through `panel.php`, and protected pages require a valid server-side session.
 
@@ -55,6 +58,7 @@ Unknown public routes return the dedicated 404 page. Admin routes always go thro
 - PDO uses prepared statements and native prepares.
 - Session cookies use `HttpOnly`, `SameSite=Lax`, and `Secure` when HTTPS is detected.
 - GitHub tokens are stored server-side and are never output to the HTML.
+- GitHub tokens are encrypted at rest with AES-256-GCM. The encryption key is derived from the installation-specific application key; keep `config/database.local.php` private and backed up.
 - `config/`, `views/`, `cache/` and `storage/` are blocked by `.htaccess`.
 - Public README HTML is sanitized before it is included in the page.
 - Logs are read-only in the panel; they can be viewed, downloaded or cleared, but not edited.
@@ -72,3 +76,12 @@ If Apache does not honor `.htaccess`, ask the host to enable `mod_rewrite` and `
 - `Cache::DEFAULT_TTL` is 43,200 seconds (12 hours). The TTL can also be read from the settings table.
 - HTML cache files are stored at `cache/pages/overview.html` and `cache/pages/repositories.html`.
 - Structured GitHub data is stored as JSON files in `cache/data/`.
+
+## Application updates
+
+- The admin panel checks the latest stable release from `jalalbagheri95/github-home`.
+- Publish a GitHub Release with a semantic version tag such as `v1.0.1` and upload a ZIP asset named `github-home-1.0.1.zip`.
+- Build the ZIP from the release tag with `sh scripts/build-release.sh X.Y.Z`. The archive contains application files at its root, not inside a wrapper directory, and the script verifies the ZIP and prints its SHA-256 checksum. Upload the resulting `release/github-home-X.Y.Z.zip` to the matching GitHub Release. GitHub's release asset API must report a SHA-256 digest; the updater refuses assets without one.
+- The updater verifies the asset digest, checks archive paths and file types, stages files, and backs up every replaced file under `storage/updates/backups/` before installation. It does not overwrite `config/database.local.php`, `cache/` or `storage/`, and does not delete files.
+- Releases that require database schema changes must include a separately reviewed migration process. The updater intentionally does not execute SQL migrations automatically.
+- Keep an independent hosting backup before installing major updates.

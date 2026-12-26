@@ -159,6 +159,13 @@ final class Cache
         }
     }
 
+    public static function clearDataFiles(): void
+    {
+        foreach (['profile', 'repositories', 'organizations', 'readme', 'graphql'] as $key) {
+            self::deleteData($key);
+        }
+    }
+
     public static function atomicWrite(string $path, string $contents): void
     {
         $directory = dirname($path);

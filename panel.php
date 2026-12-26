@@ -90,7 +90,8 @@ function panel_handle_post(?array $admin): void
 
         case 'save_github':
             $oldUsername = Database::getSetting('github_username', 'jalalbagheri95') ?: 'jalalbagheri95';
-            $oldToken = Database::getSetting('github_token', '') ?? '';
+            $oldTokenStored = (string)(Database::getSetting('github_token', '') ?? '');
+            $oldToken = Security::decryptSecret($oldTokenStored);
             $username = Security::normalizeGithubUsername((string)($_POST['github_username'] ?? ''));
             $token = trim((string)($_POST['github_token'] ?? ''));
             if (!empty($_POST['clear_github_token'])) {
@@ -101,13 +102,16 @@ function panel_handle_post(?array $admin): void
             if ($token !== '' && (strlen($token) < 20 || strlen($token) > 255 || !preg_match('/^[A-Za-z0-9_]+$/', $token))) {
                 throw new InvalidArgumentException('توکن گیت‌هاب معتبر به نظر نمی‌رسد.');
             }
+            if ($token !== '' && !hash_equals($oldToken, $token)) {
+                GithubService::validateToken($token);
+            }
             Database::setSetting('github_username', $username);
-            Database::setSetting('github_token', $token);
+            Database::setSetting('github_token', $token !== '' ? Security::encryptSecret($token) : '');
             if ($username !== $oldUsername) {
                 foreach (['profile', 'repositories', 'organizations', 'readme', 'graphql'] as $key) {
                     Cache::deleteData($key);
                 }
-            } elseif ($token !== $oldToken) {
+            } elseif (!hash_equals($token, $oldToken)) {
                 Cache::deleteData('graphql');
             }
             PageCache::clearAll();
@@ -118,6 +122,16 @@ function panel_handle_post(?array $admin): void
             $result = (new GithubService())->refreshAll();
             flash('success', 'اطلاعات گیت‌هاب با موفقیت دریافت و کش صفحات پاک‌سازی شد.');
             redirect_to('panel/github');
+
+        case 'check_update':
+            $release = AppUpdater::latestRelease();
+            flash('success', $release['available'] ? 'نسخه ' . $release['version'] . ' برای نصب آماده است.' : 'برنامه از آخرین نسخه پایدار منتشرشده استفاده می‌کند.');
+            redirect_to('panel/update');
+
+        case 'apply_update':
+            $result = AppUpdater::applyLatest();
+            flash('success', 'به‌روزرسانی به نسخه ' . $result['version'] . ' انجام شد. نسخه پشتیبان در storage/updates/backups نگهداری شده است.');
+            redirect_to('panel/update');
 
         case 'save_social':
             $fields = [
@@ -300,6 +314,11 @@ try {
     }
 
     if ($route === 'github') {
+        $storedToken = (string)(Database::getSetting('github_token', '') ?? '');
+        if ($storedToken !== '' && !Security::isEncryptedSecret($storedToken)) {
+            Database::setSetting('github_token', Security::encryptSecret($storedToken));
+            Logger::info('Legacy GitHub token encrypted during admin migration.');
+        }
         panel_render('admin/github', [
             'title' => 'GitHub settings',
             'activePage' => 'github',
@@ -307,6 +326,26 @@ try {
             'githubUsername' => Database::getSetting('github_username', 'jalalbagheri95'),
             'hasToken' => (Database::getSetting('github_token', '') ?? '') !== '',
             'graphqlCacheAt' => is_file(APP_ROOT . '/cache/data/graphql.json') ? filemtime(APP_ROOT . '/cache/data/graphql.json') : null,
+        ]);
+        exit;
+    }
+
+    if ($route === 'update') {
+        $release = null;
+        $updateError = null;
+        try {
+            $release = AppUpdater::latestRelease();
+        } catch (Throwable $exception) {
+            $updateError = $exception->getMessage();
+            Logger::warning('Could not check for application updates.', ['error' => $updateError]);
+        }
+        panel_render('admin/update', [
+            'title' => 'Application updates',
+            'activePage' => 'update',
+            'admin' => $admin,
+            'currentVersion' => APP_VERSION,
+            'release' => $release,
+            'updateError' => $updateError,
         ]);
         exit;
     }

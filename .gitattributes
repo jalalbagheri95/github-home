@@ -1,6 +1,8 @@
 * text=auto eol=lf
 
 .git* export-ignore
+.env* export-ignore
 cache export-ignore
 cache/** export-ignore
 /release export-ignore
+/scripts export-ignore

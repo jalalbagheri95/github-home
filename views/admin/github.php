@@ -5,7 +5,7 @@
         <input type="hidden" name="_csrf" value="<?= e(Security::csrfToken()) ?>">
         <input type="hidden" name="action" value="save_github">
         <div class="form-row"><label for="github_username">GitHub username or profile URL</label><input class="admin-input" id="github_username" name="github_username" value="<?= e($githubUsername) ?>" required></div>
-        <div class="form-row"><label for="github_token">GitHub Personal Access Token (optional)</label><input class="admin-input" id="github_token" name="github_token" type="password" autocomplete="new-password" placeholder="<?= $hasToken ? 'Token is saved; leave blank to keep it' : 'Paste token to enable GraphQL data' ?>"><span class="form-help">Used only server-side for pinned repositories and the contribution calendar. It is never sent to the browser.</span></div>
+        <div class="form-row"><label for="github_token">GitHub Personal Access Token (optional)</label><input class="admin-input" id="github_token" name="github_token" type="password" autocomplete="new-password" placeholder="<?= $hasToken ? 'Token is saved; leave blank to keep it' : 'Paste token to enable GraphQL data' ?>"><span class="form-help">Validated with GitHub before saving, encrypted at rest with AES-256-GCM, and used only server-side for pinned repositories and the contribution calendar. It is never sent to the browser.</span></div>
         <?php if ($hasToken): ?><label class="admin-checkbox"><input type="checkbox" name="clear_github_token" value="1"> Remove saved token</label><?php endif; ?>
         <div class="admin-actions"><button class="admin-button" type="submit">Save GitHub settings</button></div>
     </form>
