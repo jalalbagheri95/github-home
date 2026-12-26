@@ -6,7 +6,7 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 
 - PHP 8.3 or newer
 - MySQL 5.7+ or MariaDB 10.4+
-- PHP extensions: `pdo_mysql`, `gd` with FreeType, `curl` (recommended), `dom`, `libxml`, `json`, `openssl`
+- PHP extensions: `pdo_mysql`, `curl` (recommended), `dom`, `libxml`, `json`, `openssl`; `gd` with FreeType enables dynamic social-card generation (a bundled PNG is used if GD is unavailable)
 - `allow_url_fopen` is only needed as a fallback when cURL is unavailable
 - Apache with `mod_rewrite` and `AllowOverride All`
 - Write permission for `config/`, `cache/` and `storage/` during runtime (the installer writes the private database config)
@@ -19,8 +19,8 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 4. Make sure `config/`, `cache/` and `storage/` are writable by the PHP account during installation. Start with directory mode `755`; the installer creates `config/database.local.php` with mode `600`.
 5. Open `/panel`. Enter the database connection details and create the first administrator account.
 6. Sign in and open **GitHub** settings. The default account is `jalalbagheri95`; change it if needed.
-7. Optionally add a GitHub Personal Access Token to enable pinned repositories and the contribution calendar through GraphQL. The token remains server-side. For a classic token, use the minimum scopes described below.
-8. Add or edit social links under **Settings**.
+7. Configure the GitHub account and, optionally, a Personal Access Token for pinned repositories and the contribution calendar.
+8. Set the public identity, social links and other options in **Settings**.
 
 > The installer does not create the database or database user in cPanel. That must be done first from the hosting control panel.
 
@@ -45,13 +45,21 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 - The GitHub-mark favicon is available as SVG and PNG, with an Apple touch icon for mobile bookmarks.
 - Admin pages remain `noindex,nofollow` and do not emit public profile structured data.
 
+## Admin panel controls
+
+- **Professional identity:** Set the display name, professional title, bio/SEO description, website and areas of expertise independently of the GitHub account. Empty fields fall back to GitHub profile data.
+- **Social preview:** Upload a custom PNG/JPG/WebP image or use the automatically generated GitHub-themed 1200×630 card with the profile avatar and identity details.
+- **Social links:** Manage the external profile links shown on the public profile and included in structured data.
+- **GitHub integration:** Change the source username, securely save or remove the encrypted access token, and manually refresh GitHub data.
+- **Maintenance:** Toggle detailed debug logging, change the administrator password, inspect/download/clear logs, and install verified stable releases from GitHub.
+
 ## Routes
 
 - `/` — Overview
 - `/repositories` — Public repositories
 - `/panel` — Admin login / dashboard
 - `/panel/github` — GitHub account, token and manual refresh
-- `/panel/settings` — Professional identity, social links and debug mode
+- `/panel/settings` — Professional identity, social preview image, social links and debug mode
 - `/panel/security` — Change admin password
 - `/panel/logs` — Read, download and clear application logs
 - `/panel/update` — Check and install stable GitHub releases
