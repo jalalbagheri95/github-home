@@ -15,7 +15,7 @@ DirectoryIndex index.php
 
     # Private social-card files are served through the application controller.
     RewriteRule ^media/share-card/?$ index.php [QSA,L]
-    RewriteRule ^media/social-card\.svg$ index.php [QSA,L]
+    RewriteRule ^media/social-card\.png$ index.php [QSA,L]
 
     # Admin routes always go through panel.php.
     RewriteRule ^panel/?$ panel.php [QSA,L]

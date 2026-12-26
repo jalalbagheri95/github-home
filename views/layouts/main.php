@@ -19,7 +19,7 @@ $shareImageVersion = $shareImagePath !== '' && is_file($shareImagePath) ? (strin
 $socialCardVersion = substr(hash('sha256', json_encode([$identity, $profile['avatar_url'] ?? '', $profile['login'] ?? ''], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: ''), 0, 16);
 $shareImageUrl = $customShareImage !== ''
     ? app_url('media/share-card?v=' . rawurlencode($shareImageVersion))
-    : app_url('media/social-card.svg?v=' . $socialCardVersion);
+    : app_url('media/social-card.png?v=' . $socialCardVersion);
 $sameAs = [$profileUrl];
 if ($websiteUrl !== '' && filter_var($websiteUrl, FILTER_VALIDATE_URL)) $sameAs[] = $websiteUrl;
 foreach ($socialLinks as $socialLink) {
@@ -68,7 +68,7 @@ $metaTitle = $displayName . ' · ' . ($jobTitle !== '' ? $jobTitle : 'Developer 
     <meta property="og:description" content="<?= e($description) ?>">
     <meta property="og:url" content="<?= e($canonicalUrl) ?>">
     <meta property="og:image" content="<?= e($shareImageUrl) ?>">
-    <meta property="og:image:type" content="<?= $customShareImage !== '' ? e(match (strtolower(pathinfo($customShareImage, PATHINFO_EXTENSION))) { 'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => 'image/png' }) : 'image/svg+xml' ?>">
+    <meta property="og:image:type" content="<?= $customShareImage !== '' ? e(match (strtolower(pathinfo($customShareImage, PATHINFO_EXTENSION))) { 'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => 'image/png' }) : 'image/png' ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="<?= e($displayName . ($jobTitle !== '' ? ' · ' . $jobTitle : '')) ?>">
@@ -78,8 +78,8 @@ $metaTitle = $displayName . ' · ' . ($jobTitle !== '' ? $jobTitle : 'Developer 
     <meta name="twitter:image" content="<?= e($shareImageUrl) ?>">
     <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <title><?= e($metaTitle) ?></title>
-    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.8">
-    <script src="/assets/js/main.js?v=1.0.8" defer></script>
+    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.9">
+    <script src="/assets/js/main.js?v=1.0.9" defer></script>
 </head>
 <body>
     <?php require APP_ROOT . '/views/public/partials/header.php'; ?>

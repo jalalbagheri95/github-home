@@ -123,45 +123,91 @@ function get_profile_share_image(): string
     }
 }
 
-/** Build a branded, data-driven Open Graph card. SVG keeps generation dependency-free on shared hosting. */
+/** Render a raster Open Graph card. PNG is used for broad crawler compatibility. */
 function render_profile_social_card(array $profile): string
 {
+    $fallback = @file_get_contents(APP_ROOT . '/assets/images/social-card.png');
+    if (!extension_loaded('gd') || !function_exists('imagettftext')) return is_string($fallback) ? $fallback : '';
+
     $identity = get_profile_identity();
     $login = trim((string)($profile['login'] ?? GithubService::username()));
     $name = $identity['name'] !== '' ? $identity['name'] : (trim((string)($profile['name'] ?? '')) ?: $login);
     $title = $identity['job_title'] !== '' ? $identity['job_title'] : 'Developer';
     $description = $identity['description'] !== '' ? $identity['description'] : trim((string)($profile['bio'] ?? ''));
     if ($description === '') $description = 'Building fast, accessible and reliable web experiences.';
-    $avatar = (string)($profile['avatar_url'] ?? '');
-    if (!filter_var($avatar, FILTER_VALIDATE_URL) || strtolower((string)parse_url($avatar, PHP_URL_SCHEME)) !== 'https') $avatar = '';
-    $topics = array_slice($identity['knows_about'], 0, 4);
     $website = $identity['website'] !== '' ? $identity['website'] : trim((string)($profile['blog'] ?? ''));
-    $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
-    $wrap = static function (string $value, int $limit, int $maxLines): array {
-        $words = preg_split('/\s+/u', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $lines = []; $line = '';
-        foreach ($words as $word) {
-            $candidate = $line === '' ? $word : $line . ' ' . $word;
-            if (mb_strlen($candidate) > $limit && $line !== '') { $lines[] = $line; $line = $word; }
-            else $line = $candidate;
-            if (count($lines) >= $maxLines) break;
-        }
-        if ($line !== '' && count($lines) < $maxLines) $lines[] = $line;
-        if (count($lines) === $maxLines && count($words) > 0) {
-            $joined = implode(' ', $lines);
-            if (mb_strlen($joined) < mb_strlen(trim($value))) $lines[$maxLines - 1] = rtrim(mb_substr($lines[$maxLines - 1], 0, max(1, $limit - 1))) . '…';
-        }
-        return $lines;
-    };
-    $descriptionLines = $wrap($description, 47, 3);
-    $descriptionSvg = '';
-    foreach ($descriptionLines as $i => $line) $descriptionSvg .= '<text x="92" y="356" dy="' . ($i * 39) . '" class="bio">' . $esc($line) . '</text>';
-    $topicSvg = '';
-    foreach ($topics as $i => $topic) {
-        $x = 92 + ($i * 205);
-        $topicSvg .= '<rect x="' . $x . '" y="493" width="188" height="42" rx="21" fill="#212a35" stroke="#394553"/><text x="' . ($x + 94) . '" y="520" text-anchor="middle" class="topic">' . $esc(mb_strimwidth($topic, 0, 22, '…')) . '</text>';
+    $font = APP_ROOT . '/assets/fonts/OpenSans-Regular.ttf';
+    $bold = APP_ROOT . '/assets/fonts/OpenSans-Bold.ttf';
+    if (!is_file($font) || !is_file($bold)) return is_string($fallback) ? $fallback : '';
+
+    $im = imagecreatetruecolor(1200, 630);
+    imageantialias($im, true);
+    $bg1 = [13, 17, 23]; $bg2 = [22, 27, 34];
+    for ($y = 0; $y < 630; $y++) {
+        $t = $y / 629;
+        $color = imagecolorallocate($im, (int)($bg1[0] * (1 - $t) + $bg2[0] * $t), (int)($bg1[1] * (1 - $t) + $bg2[1] * $t), (int)($bg1[2] * (1 - $t) + $bg2[2] * $t));
+        imageline($im, 0, $y, 1199, $y, $color);
     }
-    $avatarSvg = $avatar !== '' ? '<image href="' . $esc($avatar) . '" x="794" y="78" width="330" height="430" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>' : '<circle cx="959" cy="292" r="118" fill="#303b49"/><text x="959" y="316" text-anchor="middle" font-size="88" fill="#e6edf3">' . $esc(mb_strtoupper(mb_substr($name, 0, 1))) . '</text>';
-    $websiteSvg = $website !== '' ? '<text x="92" y="579" class="small">' . $esc(mb_strimwidth(preg_replace('#^https?://#', '', $website), 0, 48, '…')) . '</text>' : '<text x="92" y="579" class="small">github.com/' . $esc($login) . '</text>';
-    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0d1117"/><stop offset="1" stop-color="#161b22"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2ea043"/><stop offset="1" stop-color="#3fb950"/></linearGradient><clipPath id="avatarClip"><rect x="794" y="78" width="330" height="430" rx="24"/></clipPath></defs><rect width="1200" height="630" fill="url(#bg)"/><g fill="none" stroke="#30363d" stroke-width="1"><path d="M760 0V630M0 548H1200"/><circle cx="1090" cy="570" r="245"/><circle cx="1090" cy="570" r="205"/><circle cx="1090" cy="570" r="165"/></g><path d="M92 92h48v48h-18v-30h-30v30H74V92z" fill="url(#accent)"/><path d="M154 92h18v48h-18z" fill="#e6edf3"/><text x="92" y="218" class="name">' . $esc(mb_strimwidth($name, 0, 28, '…')) . '</text><text x="94" y="272" class="title">' . $esc(mb_strimwidth($title, 0, 48, '…')) . '</text>' . $descriptionSvg . $topicSvg . $websiteSvg . '<rect x="778" y="62" width="362" height="462" rx="30" fill="#010409" stroke="#30363d" stroke-width="2"/><rect x="786" y="70" width="346" height="446" rx="26" fill="#21262d"/>' . $avatarSvg . '<rect x="92" y="602" width="34" height="4" rx="2" fill="#3fb950"/><text x="145" y="610" class="handle">@' . $esc($login) . '</text><g fill="#8b949e"><circle cx="1090" cy="574" r="5"/><circle cx="1112" cy="574" r="5"/><circle cx="1134" cy="574" r="5"/></g><style>.name{font:600 54px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#f0f6fc;letter-spacing:-1.5px}.title{font:500 27px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#3fb950}.bio{font:400 25px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#c9d1d9}.topic{font:500 17px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#c9d1d9}.small{font:400 18px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#8b949e}.handle{font:500 16px -apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif;fill:#8b949e}</style></svg>';
+    $c = static fn(int $r, int $g, int $b): int => imagecolorallocate($im, $r, $g, $b);
+    $white = $c(240, 246, 252); $muted = $c(201, 209, 217); $gray = $c(139, 148, 158); $green = $c(63, 185, 80); $line = $c(48, 54, 61); $panel = $c(33, 38, 45);
+    imageline($im, 760, 0, 760, 630, $line);
+    imageline($im, 0, 548, 1200, 548, $line);
+    foreach ([245, 205, 165] as $radius) imageellipse($im, 1090, 570, $radius * 2, $radius * 2, $line);
+    imagefilledrectangle($im, 74, 92, 172, 140, $green);
+    imagettftext($im, 29, 0, 91, 128, $white, $bold, 'GH');
+
+    $draw = static function (string $text, int $size, int $x, int $y, int $color, string $face = 'regular') use ($im, $font, $bold): void {
+        imagettftext($im, $size, 0, $x, $y, $color, $face === 'bold' ? $bold : $font, $text);
+    };
+    $short = static function (string $value, int $max): string {
+        return function_exists('mb_strimwidth') ? mb_strimwidth($value, 0, $max, '…', 'UTF-8') : substr($value, 0, $max);
+    };
+    $draw($short($name, 27), 45, 92, 218, $white, 'bold');
+    $draw($short($title, 45), 25, 94, 272, $green);
+    $words = preg_split('/\s+/u', trim($description), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $lines = []; $current = '';
+    foreach ($words as $word) {
+        $candidate = $current === '' ? $word : $current . ' ' . $word;
+        if ($current !== '' && imagettfbbox(23, 0, $font, $candidate)[2] > 620) { $lines[] = $current; $current = $word; }
+        else $current = $candidate;
+        if (count($lines) >= 3) break;
+    }
+    if ($current !== '' && count($lines) < 3) $lines[] = $current;
+    foreach (array_slice($lines, 0, 3) as $i => $lineText) $draw($lineText, 23, 94, 355 + ($i * 39), $muted);
+
+    $x = 92;
+    foreach (array_slice($identity['knows_about'], 0, 3) as $topic) {
+        $label = $short((string)$topic, 19);
+        $width = min(190, max(110, (int)(imagettfbbox(15, 0, $font, $label)[2] + 38)));
+        imagefilledrectangle($im, $x, 485, $x + $width, 527, $panel);
+        imagerectangle($im, $x, 485, $x + $width, 527, $line);
+        $draw($label, 15, $x + 18, 512, $muted);
+        $x += $width + 14;
+    }
+    imagefilledrectangle($im, 778, 62, 1140, 524, $c(1, 4, 9));
+    imagerectangle($im, 778, 62, 1140, 524, $line);
+    imagefilledrectangle($im, 786, 70, 1132, 516, $panel);
+
+    $avatarUrl = (string)($profile['avatar_url'] ?? '');
+    if (filter_var($avatarUrl, FILTER_VALIDATE_URL) && strtolower((string)parse_url($avatarUrl, PHP_URL_SCHEME)) === 'https' && strtolower((string)parse_url($avatarUrl, PHP_URL_HOST)) === 'avatars.githubusercontent.com' && function_exists('curl_init')) {
+        $curl = curl_init($avatarUrl);
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_MAXFILESIZE => 3 * 1024 * 1024, CURLOPT_USERAGENT => 'GitHub-Home-Social-Card/' . APP_VERSION]);
+        $avatarData = curl_exec($curl); $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE); curl_close($curl);
+        if (is_string($avatarData) && $status === 200 && strlen($avatarData) <= 3 * 1024 * 1024) {
+            $avatar = @imagecreatefromstring($avatarData);
+            if ($avatar !== false) {
+                $aw = imagesx($avatar); $ah = imagesy($avatar); $scale = max(346 / $aw, 446 / $ah);
+                $nw = (int)ceil($aw * $scale); $nh = (int)ceil($ah * $scale);
+                $resized = imagecreatetruecolor($nw, $nh);
+                imagecopyresampled($resized, $avatar, 0, 0, 0, 0, $nw, $nh, $aw, $ah);
+                imagecopy($im, $resized, 786, 70, max(0, (int)(($nw - 346) / 2)), max(0, (int)(($nh - 446) / 2)), 346, 446);
+                imagedestroy($resized); imagedestroy($avatar);
+            }
+        }
+    }
+    $footer = $website !== '' ? $short(preg_replace('#^https?://#', '', $website), 48) : 'github.com/' . $login;
+    imagefilledrectangle($im, 92, 602, 126, 606, $green);
+    $draw($footer, 15, 145, 612, $gray);
+    ob_start(); imagepng($im, null, 7); $png = (string)ob_get_clean(); imagedestroy($im);
+    return $png !== '' ? $png : (is_string($fallback) ? $fallback : '');
 }

@@ -34,8 +34,8 @@ if (rtrim($requestedPath, '/') === '/media/share-card') {
     exit;
 }
 
-// Dynamic GitHub-themed Open Graph image, populated from the live profile and local identity settings.
-if (rtrim($requestedPath, '/') === '/media/social-card.svg') {
+// Dynamic raster Open Graph image, populated from the live profile and local identity settings.
+if (rtrim($requestedPath, '/') === '/media/social-card.png') {
     if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
         header('Allow: GET, HEAD');
         http_response_code(405);
@@ -43,12 +43,13 @@ if (rtrim($requestedPath, '/') === '/media/social-card.svg') {
     }
     try {
         $profile = (new GithubService())->profile();
-        $svg = render_profile_social_card($profile);
-        header('Content-Type: image/svg+xml; charset=UTF-8');
-        header('Content-Length: ' . strlen($svg));
+        $png = render_profile_social_card($profile);
+        if ($png === '') throw new RuntimeException('Social card could not be generated.');
+        header('Content-Type: image/png');
+        header('Content-Length: ' . strlen($png));
         header('Cache-Control: public, max-age=3600, stale-while-revalidate=86400');
         header('X-Content-Type-Options: nosniff');
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $svg;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $png;
     } catch (Throwable $exception) {
         Logger::warning('Could not render dynamic social card.', ['error' => $exception->getMessage()]);
         http_response_code(503);
