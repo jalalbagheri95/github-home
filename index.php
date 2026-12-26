@@ -60,7 +60,13 @@ if ($installationStatus === null) {
 }
 
 $ttl = Cache::ttl();
-$cachedHtml = PageCache::get($route, $ttl);
+$currentYear = (int)date('Y');
+$requestedYear = filter_input(INPUT_GET, 'year', FILTER_VALIDATE_INT);
+$selectedYear = is_int($requestedYear) && $requestedYear >= $currentYear - 4 && $requestedYear <= $currentYear
+    ? $requestedYear
+    : $currentYear;
+$usePageCache = $route !== 'overview';
+$cachedHtml = $usePageCache ? PageCache::get($route, $ttl) : null;
 if ($cachedHtml !== null) {
     header('Content-Type: text/html; charset=UTF-8');
     echo $cachedHtml;
@@ -84,7 +90,8 @@ try {
     if ($route === 'overview') {
         $data['readmeHtml'] = $github->readmeHtml();
         $data['pinnedRepositories'] = $github->pinnedRepositories();
-        $data['contributions'] = $github->contributions();
+        $data['contributions'] = $github->contributions($selectedYear);
+        $data['selectedContributionYear'] = $selectedYear;
         $view = 'public/overview';
     } else {
         $data['repositories'] = $github->repositories();
@@ -93,7 +100,7 @@ try {
 
     $html = render_public_layout($view, $data);
     try {
-        PageCache::put($route, $html);
+        if ($usePageCache) PageCache::put($route, $html);
     } catch (Throwable $cacheException) {
         Logger::warning('Could not write public HTML cache.', ['route' => $route, 'error' => $cacheException->getMessage()]);
     }

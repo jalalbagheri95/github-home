@@ -161,8 +161,12 @@ final class Cache
 
     public static function clearDataFiles(): void
     {
-        foreach (['profile', 'repositories', 'organizations', 'readme', 'graphql'] as $key) {
+        foreach (['profile', 'repositories', 'organizations', 'readme'] as $key) {
             self::deleteData($key);
+        }
+        $currentYear = (int)date('Y');
+        for ($year = $currentYear; $year >= $currentYear - 4; $year--) {
+            self::deleteData('graphql_' . $year);
         }
     }
 

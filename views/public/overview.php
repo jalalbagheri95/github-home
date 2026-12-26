@@ -51,12 +51,24 @@ $contributions = is_array($contributions ?? null) ? $contributions : null;
 <section class="content-section contributions-section">
     <div class="section-heading">
         <h2>Contributions</h2>
-        <?php if ($contributions !== null): ?><span class="muted"><?= number_format((int)($contributions['totalContributions'] ?? 0)) ?> contributions in the last year</span><?php endif; ?>
+        <?php if ($contributions !== null): ?>
+            <div class="contribution-controls">
+                <span class="muted"><?= number_format((int)($contributions['totalContributions'] ?? 0)) ?> contributions in <?= (int)$selectedContributionYear ?></span>
+                <form method="get" action="/" class="contribution-year-form">
+                    <label class="visually-hidden" for="contribution-year">Contribution year</label>
+                    <select id="contribution-year" name="year" onchange="this.form.submit()">
+                        <?php for ($year = (int)date('Y'); $year >= (int)date('Y') - 4; $year--): ?>
+                            <option value="<?= $year ?>"<?= (int)$selectedContributionYear === $year ? ' selected' : '' ?>><?= $year ?></option>
+                        <?php endfor; ?>
+                    </select>
+                </form>
+            </div>
+        <?php endif; ?>
     </div>
     <?php if ($contributions !== null && !empty($contributions['weeks'])): ?>
         <div class="contribution-card">
             <div class="contribution-scroll">
-                <div class="contribution-months" aria-hidden="true">
+                <div class="contribution-months" style="--week-count:<?= count($contributions['weeks']) ?>" aria-hidden="true">
                     <?php
                     $lastMonth = '';
                     $monthLabels = [];
@@ -68,17 +80,17 @@ $contributions = is_array($contributions ?? null) ? $contributions : null;
                     }
                     foreach ($monthLabels as $label): ?><span><?= e($label) ?></span><?php endforeach; ?>
                 </div>
-                <div class="contribution-grid" role="img" aria-label="Contribution activity for the last year">
+                <div class="contribution-grid" style="--week-count:<?= count($contributions['weeks']) ?>" role="img" aria-label="Contribution activity for <?= (int)$selectedContributionYear ?>">
                     <?php foreach ($contributions['weeks'] as $week): ?>
                         <div class="contribution-week">
                             <?php foreach (($week['contributionDays'] ?? []) as $day): ?>
                                 <?php
-                                $color = (string)($day['color'] ?? '#ebedf0');
-                                if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) $color = '#ebedf0';
                                 $count = (int)($day['contributionCount'] ?? 0);
+                                $color = (string)($day['color'] ?? '#151b23');
+                                if ($count > 0 && !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) $color = '#39d353';
                                 $date = (string)($day['date'] ?? '');
                                 ?>
-                                <span class="contribution-day<?= $count === 0 ? ' contribution-day--empty' : '' ?>" style="background-color:<?= e($color) ?>" title="<?= e(number_format($count) . ' contributions on ' . $date) ?>"></span>
+                                <span class="contribution-day<?= $count === 0 ? ' contribution-day--empty' : '' ?>" <?= $count > 0 ? 'style="background-color:' . e($color) . '"' : '' ?> title="<?= e(number_format($count) . ' contributions on ' . $date) ?>"></span>
                             <?php endforeach; ?>
                         </div>
                     <?php endforeach; ?>

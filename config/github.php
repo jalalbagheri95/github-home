@@ -112,8 +112,6 @@ final class GithubService
 {
     private string $username;
     private ?string $token;
-    private bool $graphLoaded = false;
-    private ?array $graphCached = null;
 
     public function __construct()
     {
@@ -190,14 +188,14 @@ final class GithubService
         return array_values(array_filter($repositories, static fn($repo): bool => empty($repo['private'])));
     }
 
-    private function graphql(): array
+    private function graphql(int $year): array
     {
         if ($this->token === null) {
             return [];
         }
 
         $query = <<<'GRAPHQL'
-query ProfileData($login: String!) {
+query ProfileData($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     pinnedItems(first: 6, types: [REPOSITORY]) {
       nodes {
@@ -213,7 +211,7 @@ query ProfileData($login: String!) {
         }
       }
     }
-    contributionsCollection {
+    contributionsCollection(from: $from, to: $to) {
       contributionCalendar {
         totalContributions
         weeks {
@@ -234,7 +232,11 @@ GRAPHQL;
             $this->token,
             'application/json',
             'POST',
-            ['query' => $query, 'variables' => ['login' => $this->username]]
+            ['query' => $query, 'variables' => [
+                'login' => $this->username,
+                'from' => sprintf('%04d-01-01T00:00:00Z', $year),
+                'to' => sprintf('%04d-12-31T23:59:59Z', $year),
+            ]]
         );
         $decoded = json_decode($response['body'], true);
         if (!is_array($decoded)) {
@@ -311,34 +313,33 @@ GRAPHQL;
         return (string)Cache::rememberJson('readme', Cache::ttl(), fn() => $this->fetchReadmeHtml());
     }
 
-    private function graphData(): ?array
+    private function graphData(int $year): ?array
     {
-        if ($this->graphLoaded) {
-            return $this->graphCached;
-        }
-        $this->graphLoaded = true;
         if ($this->token === null) {
             return null;
         }
         try {
-            $data = Cache::rememberJson('graphql', Cache::ttl(), fn() => $this->graphql());
-            $this->graphCached = is_array($data) ? $data : null;
+            $cacheKey = 'graphql_' . $year;
+            $data = Cache::rememberJson($cacheKey, Cache::ttl(), fn() => $this->graphql($year));
+            return is_array($data) ? $data : null;
         } catch (Throwable $exception) {
-            Logger::warning('Optional GitHub GraphQL data could not be loaded.', ['error' => $exception->getMessage()]);
-            $this->graphCached = null;
+            Logger::warning('Optional GitHub GraphQL data could not be loaded.', [
+                'year' => $year,
+                'error' => $exception->getMessage(),
+            ]);
+            return null;
         }
-        return $this->graphCached;
     }
 
     public function pinnedRepositories(): ?array
     {
-        $data = $this->graphData();
+        $data = $this->graphData((int)date('Y'));
         return $data === null ? null : (is_array($data['pinned'] ?? null) ? $data['pinned'] : []);
     }
 
-    public function contributions(): ?array
+    public function contributions(int $year): ?array
     {
-        $data = $this->graphData();
+        $data = $this->graphData($year);
         return $data === null ? null : (is_array($data['contributions'] ?? null) ? $data['contributions'] : null);
     }
 
@@ -359,8 +360,9 @@ GRAPHQL;
         $graphqlError = null;
         if ($this->token !== null) {
             try {
-                $graph = $this->graphql();
-                Cache::writeJson('graphql', $graph);
+                $year = (int)date('Y');
+                $graph = $this->graphql($year);
+                Cache::writeJson('graphql_' . $year, $graph);
                 $fresh['graphql'] = $graph;
             } catch (Throwable $exception) {
                 $graphqlError = $exception->getMessage();
@@ -370,7 +372,9 @@ GRAPHQL;
                 ]);
             }
         } else {
-            Cache::deleteData('graphql');
+            for ($year = (int)date('Y'); $year >= (int)date('Y') - 4; $year--) {
+                Cache::deleteData('graphql_' . $year);
+            }
         }
 
         PageCache::clearAll();
