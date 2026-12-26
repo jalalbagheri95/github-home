@@ -2,9 +2,11 @@
 $login = (string)($profile['login'] ?? GithubService::username());
 $profileUrl = (string)($profile['html_url'] ?? 'https://github.com/' . rawurlencode($login));
 $avatar = (string)($profile['avatar_url'] ?? '');
-$displayName = trim((string)($profile['name'] ?? '')) ?: $login;
-$bio = trim((string)($profile['bio'] ?? ''));
-$website = trim((string)($profile['blog'] ?? ''));
+$identity = get_profile_identity();
+$displayName = $identity['name'] !== '' ? $identity['name'] : (trim((string)($profile['name'] ?? '')) ?: $login);
+$bio = $identity['description'] !== '' ? $identity['description'] : trim((string)($profile['bio'] ?? ''));
+$jobTitle = $identity['job_title'];
+$website = $identity['website'] !== '' ? $identity['website'] : trim((string)($profile['blog'] ?? ''));
 if ($website !== '' && !preg_match('~^https?://~i', $website)) {
     $website = 'https://' . $website;
 }
@@ -25,7 +27,8 @@ foreach ($socialLinks as $item) {
 </div>
 <div class="profile-names">
     <h1><?= e($displayName) ?></h1>
-    <p><?= e($login) ?></p>
+    <p><?= e($jobTitle !== '' ? $jobTitle : $login) ?></p>
+    <?php if ($jobTitle !== ''): ?><span class="profile-handle"><?= e($login) ?></span><?php endif; ?>
 </div>
 <?php if ($bio !== ''): ?>
     <p class="profile-bio"><?= e($bio) ?></p>

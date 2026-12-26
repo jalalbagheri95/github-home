@@ -13,6 +13,9 @@ DirectoryIndex index.php
     RewriteCond %{THE_REQUEST} \s/+panel\.php(?:[?\s]) [NC]
     RewriteRule ^panel\.php$ - [F,L]
 
+    # Private social-card files are served through the application controller.
+    RewriteRule ^media/share-card/?$ index.php [QSA,L]
+
     # Admin routes always go through panel.php.
     RewriteRule ^panel/?$ panel.php [QSA,L]
     RewriteRule ^panel/(.*)$ panel.php?route=$1 [QSA,L]

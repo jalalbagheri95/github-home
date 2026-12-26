@@ -90,3 +90,35 @@ function app_title(): string
 {
     return 'Jim · Developer profile';
 }
+
+
+/** Locally managed professional identity, deliberately independent from GitHub profile data. */
+function get_profile_identity(): array
+{
+    try {
+        if (!Database::configured() || !Database::isInstalled()) return ['name' => '', 'job_title' => '', 'description' => '', 'website' => '', 'knows_about' => []];
+        $topics = json_decode((string)(Database::getSetting('identity_knows_about', '[]') ?? '[]'), true);
+        return [
+            'name' => trim((string)(Database::getSetting('identity_name', '') ?? '')),
+            'job_title' => trim((string)(Database::getSetting('identity_job_title', '') ?? '')),
+            'description' => trim((string)(Database::getSetting('identity_description', '') ?? '')),
+            'website' => trim((string)(Database::getSetting('identity_website', '') ?? '')),
+            'knows_about' => is_array($topics) ? array_values(array_filter($topics, 'is_string')) : [],
+        ];
+    } catch (Throwable $exception) {
+        Logger::warning('Could not load professional identity settings.', ['error' => $exception->getMessage()]);
+        return ['name' => '', 'job_title' => '', 'description' => '', 'website' => '', 'knows_about' => []];
+    }
+}
+
+function get_profile_share_image(): string
+{
+    try {
+        if (!Database::configured() || !Database::isInstalled()) return '';
+        $filename = (string)(Database::getSetting('identity_share_image', '') ?? '');
+        return in_array($filename, ['share-card.jpg', 'share-card.png', 'share-card.webp'], true)
+            && is_file(APP_ROOT . '/storage/media/' . $filename) ? $filename : '';
+    } catch (Throwable) {
+        return '';
+    }
+}

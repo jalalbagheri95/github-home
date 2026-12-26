@@ -75,6 +75,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .profile-names { margin-bottom: 16px; }
 .profile-names h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.5px; line-height: 1.25; }
 .profile-names p { margin: 2px 0 0; color: var(--color-fg-muted); font-size: 20px; font-weight: 300; line-height: 1.35; }
+.profile-handle { display: block; margin-top: 2px; color: var(--color-fg-muted); font-size: 13px; }
 .profile-bio { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
 .follow-button, .primary-button { min-height: 32px; padding: 5px 16px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-btn-border); border-radius: var(--radius); background: var(--color-btn-bg); color: var(--color-fg-default); font-weight: 600; box-shadow: var(--shadow-small); text-align: center; }
 .follow-button:hover, .primary-button:hover { text-decoration: none; background: var(--color-btn-hover); border-color: #b7c0c8; }
@@ -201,6 +202,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .form-row { display: grid; gap: 6px; }
 .form-row label { font-weight: 600; font-size: 13px; }
 .form-help { color: var(--color-fg-muted); font-size: 12px; }
+.share-image-preview { display: block; width: min(100%, 520px); height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--color-border-default); border-radius: 6px; margin: 4px 0 8px; }
 .admin-input, .admin-textarea, .admin-select { width: 100%; max-width: 520px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-canvas-default); color: var(--color-fg-default); outline: none; }
 .admin-textarea { min-height: 180px; max-width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 .admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }

@@ -7,7 +7,7 @@
                 </svg>
             </a>
             <span>© <?= date('Y') ?> GitHub, Inc.</span>
-            <span>© <?= date('Y') ?> <?= e($profile['name'] ?? $profile['login'] ?? 'Jim') ?></span>
+            <span>© <?= date('Y') ?> <?= e((get_profile_identity()['name'] ?: ($profile['name'] ?? $profile['login'] ?? 'Jim'))) ?></span>
         </div>
         <?php if ($socialLinks !== []): ?>
             <nav class="footer-social" aria-label="Social links">

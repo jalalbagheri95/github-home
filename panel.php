@@ -162,6 +162,72 @@ function panel_handle_post(?array $admin): void
             flash('success', 'لینک‌های اجتماعی ذخیره شدند.');
             redirect_to('panel/settings');
 
+        case 'save_identity':
+            // Validate every submitted value and the optional image before changing any stored setting.
+            $upload = $_FILES['share_image'] ?? null;
+            $validatedImage = null;
+            if (is_array($upload) && (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                if ((int)$upload['error'] !== UPLOAD_ERR_OK || (int)$upload['size'] > 5 * 1024 * 1024 || !is_uploaded_file((string)$upload['tmp_name'])) {
+                    throw new InvalidArgumentException('آپلود تصویر ناموفق است یا حجم آن بیشتر از ۵ مگابایت است.');
+                }
+                $info = @getimagesize((string)$upload['tmp_name']);
+                $mime = (new finfo(FILEINFO_MIME_TYPE))->file((string)$upload['tmp_name']);
+                $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+                if (!$info || ($info['mime'] ?? '') !== $mime || !isset($extensions[$mime]) || (int)$info[0] < 600 || (int)$info[1] < 315 || (int)$info[0] > 5000 || (int)$info[1] > 5000 || abs(((int)$info[0] / (int)$info[1]) - (1200 / 630)) > 0.08) {
+                    throw new InvalidArgumentException('تصویر باید PNG، JPG یا WebP با نسبت ۱۲۰۰×۶۳۰ و حداقل ابعاد ۶۰۰×۳۱۵ باشد.');
+                }
+                $validatedImage = ['tmp_name' => (string)$upload['tmp_name'], 'extension' => $extensions[$mime]];
+            }
+            $fields = [
+                'identity_name' => ['name', 160],
+                'identity_job_title' => ['job_title', 160],
+                'identity_description' => ['description', 500],
+                'identity_website' => ['website', 500],
+            ];
+            $identityValues = [];
+            foreach ($fields as $input => [$key, $max]) {
+                $value = trim((string)($_POST[$input] ?? ''));
+                if (mb_strlen($value) > $max) {
+                    throw new InvalidArgumentException('یکی از فیلدهای هویت بیش از حد طولانی است.');
+                }
+                if ($key === 'website' && $value !== '' && (!filter_var($value, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($value, PHP_URL_SCHEME)), ['http', 'https'], true))) {
+                    throw new InvalidArgumentException('آدرس وب‌سایت معتبر نیست.');
+                }
+                $identityValues['identity_' . $key] = $value;
+            }
+            $topics = preg_split('/[\r\n,]+/u', (string)($_POST['identity_knows_about'] ?? '')) ?: [];
+            $topics = array_values(array_unique(array_filter(array_map(static fn($item) => trim($item), $topics))));
+            if (count($topics) > 30 || array_filter($topics, static fn($item) => mb_strlen($item) > 80)) {
+                throw new InvalidArgumentException('حداکثر ۳۰ تخصص با طول حداکثر ۸۰ نویسه وارد کنید.');
+            }
+            $identityValues['identity_knows_about'] = json_encode($topics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            foreach ($identityValues as $key => $value) Database::setSetting($key, $value);
+
+            $removeImage = !empty($_POST['remove_share_image']);
+            if ($validatedImage !== null) {
+                $directory = APP_ROOT . '/storage/media';
+                if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
+                    throw new RuntimeException('ساخت مسیر ذخیره تصویر ممکن نیست.');
+                }
+                $filename = 'share-card.' . $validatedImage['extension'];
+                $temporary = $directory . '/.' . bin2hex(random_bytes(8)) . '.tmp';
+                if (!move_uploaded_file($validatedImage['tmp_name'], $temporary) || !@rename($temporary, $directory . '/' . $filename)) {
+                    @unlink($temporary);
+                    throw new RuntimeException('ذخیره تصویر انجام نشد.');
+                }
+                @chmod($directory . '/' . $filename, 0644);
+                Database::setSetting('identity_share_image', $filename);
+                foreach (['jpg', 'png', 'webp'] as $extension) {
+                    if ($extension !== $validatedImage['extension']) @unlink($directory . '/share-card.' . $extension);
+                }
+            } elseif ($removeImage) {
+                Database::setSetting('identity_share_image', '');
+                foreach (['jpg', 'png', 'webp'] as $extension) @unlink(APP_ROOT . '/storage/media/share-card.' . $extension);
+            }
+            PageCache::clearAll();
+            flash('success', 'هویت حرفه‌ای و تنظیمات تصویر کارت ذخیره شدند.');
+            redirect_to('panel/settings');
+
         case 'save_debug':
             Database::setSetting('debug_mode', !empty($_POST['debug_mode']) ? '1' : '0');
             flash('success', 'وضعیت Debug ذخیره شد. از درخواست بعدی اعمال می‌شود.');
@@ -304,6 +370,8 @@ try {
             'admin' => $admin,
             'social' => $social,
             'debugMode' => Database::getSetting('debug_mode', '0') === '1',
+            'identity' => get_profile_identity(),
+            'shareImageFile' => get_profile_share_image(),
         ]);
         exit;
     }

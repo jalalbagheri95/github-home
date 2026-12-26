@@ -3,6 +3,37 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config/bootstrap.php';
 
+// Public delivery for the locally managed social-card image; the file itself stays under protected storage/.
+$requestedPath = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+if (rtrim($requestedPath, '/') === '/media/share-card') {
+    if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+        header('Allow: GET, HEAD');
+        http_response_code(405);
+        exit;
+    }
+    $filename = get_profile_share_image();
+    if ($filename === '') {
+        http_response_code(404);
+        exit;
+    }
+    $mediaPath = APP_ROOT . '/storage/media/' . $filename;
+    if (!is_file($mediaPath)) {
+        http_response_code(404);
+        exit;
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($mediaPath);
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: ' . $mime);
+    header('Content-Length: ' . (string)filesize($mediaPath));
+    header('Cache-Control: public, max-age=86400, stale-while-revalidate=604800');
+    header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') readfile($mediaPath);
+    exit;
+}
+
 $installationStatus = Database::installationStatus();
 if ($installationStatus === false) {
     http_response_code(503);

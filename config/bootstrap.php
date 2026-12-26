@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const APP_ROOT = __DIR__ . '/..';
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 
 if (PHP_VERSION_ID < 80300) {
     http_response_code(500);

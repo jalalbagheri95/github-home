@@ -40,8 +40,8 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 ## SEO and social sharing
 
 - Public pages include canonical URLs, page descriptions, Open Graph metadata and Twitter large-image card metadata.
-- A 1200×630 PNG social preview is served from `assets/images/social-card.png`.
-- JSON-LD describes the public profile as a Schema.org `ProfilePage` with a `Person` main entity and configured social profiles in `sameAs`; the repositories page is marked as a `CollectionPage`.
+- Admin can upload a PNG/JPG/WebP social preview image (recommended 1200×630). When no custom image is set, the GitHub avatar is used as the Open Graph and Twitter image.
+- JSON-LD uses locally managed professional identity fields (name, job title, description, website and expertise), with GitHub profile values as fallbacks. The `Person` entity includes configured social profiles in `sameAs`; the repositories page is marked as a `CollectionPage`.
 - The GitHub-mark favicon is available as SVG and PNG, with an Apple touch icon for mobile bookmarks.
 - Admin pages remain `noindex,nofollow` and do not emit public profile structured data.
 
@@ -51,7 +51,7 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 - `/repositories` — Public repositories
 - `/panel` — Admin login / dashboard
 - `/panel/github` — GitHub account, token and manual refresh
-- `/panel/settings` — Social links and debug mode
+- `/panel/settings` — Professional identity, social links and debug mode
 - `/panel/security` — Change admin password
 - `/panel/logs` — Read, download and clear application logs
 - `/panel/update` — Check and install stable GitHub releases
