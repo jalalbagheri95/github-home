@@ -1,6 +1,14 @@
 (() => {
     'use strict';
 
+    const yearSelect = document.getElementById('contribution-year');
+    if (yearSelect) {
+        yearSelect.addEventListener('change', () => {
+            const form = yearSelect.form;
+            if (form) form.requestSubmit();
+        });
+    }
+
     const timeNode = document.getElementById('visitor-timezone');
     if (timeNode) {
         try {

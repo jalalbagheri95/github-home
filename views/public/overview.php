@@ -56,7 +56,7 @@ $contributions = is_array($contributions ?? null) ? $contributions : null;
                 <span class="muted"><?= number_format((int)($contributions['totalContributions'] ?? 0)) ?> contributions in <?= (int)$selectedContributionYear ?></span>
                 <form method="get" action="/" class="contribution-year-form">
                     <label class="visually-hidden" for="contribution-year">Contribution year</label>
-                    <select id="contribution-year" name="year" onchange="this.form.submit()">
+                    <select id="contribution-year" name="year">
                         <?php for ($year = (int)date('Y'); $year >= (int)date('Y') - 4; $year--): ?>
                             <option value="<?= $year ?>"<?= (int)$selectedContributionYear === $year ? ' selected' : '' ?>><?= $year ?></option>
                         <?php endfor; ?>
