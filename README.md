@@ -40,7 +40,7 @@ A small self-hosted PHP application that renders a GitHub-style developer profil
 ## SEO and social sharing
 
 - Public pages include canonical URLs, page descriptions, Open Graph metadata and Twitter large-image card metadata.
-- Admin can upload a PNG/JPG/WebP social preview image (recommended 1200×630). When no custom image is set, the GitHub avatar is used as the Open Graph and Twitter image.
+- Admin can upload a PNG/JPG/WebP social preview image (recommended 1200×630). When no custom image is set, a GitHub-themed 1200×630 social card is generated from the profile avatar and locally managed professional identity (with GitHub values as fallbacks).
 - JSON-LD uses locally managed professional identity fields (name, job title, description, website and expertise), with GitHub profile values as fallbacks. The `Person` entity includes configured social profiles in `sameAs`; the repositories page is marked as a `CollectionPage`.
 - The GitHub-mark favicon is available as SVG and PNG, with an Apple touch icon for mobile bookmarks.
 - Admin pages remain `noindex,nofollow` and do not emit public profile structured data.

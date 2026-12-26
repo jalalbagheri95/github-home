@@ -15,10 +15,11 @@ $canonicalUrl = app_url(($activeTab ?? 'overview') === 'repositories' ? 'reposit
 $customShareImage = get_profile_share_image();
 $shareImagePath = $customShareImage !== '' ? APP_ROOT . '/storage/media/' . $customShareImage : '';
 if ($shareImagePath !== '' && !is_file($shareImagePath)) { $customShareImage = ''; $shareImagePath = ''; }
-$shareImageDimensions = $shareImagePath !== '' ? @getimagesize($shareImagePath) : false;
 $shareImageVersion = $shareImagePath !== '' && is_file($shareImagePath) ? (string)filemtime($shareImagePath) : '';
-$shareImageUrl = $customShareImage !== '' ? app_url('media/share-card?v=' . rawurlencode($shareImageVersion)) : (string)($profile['avatar_url'] ?? '');
-if ($shareImageUrl === '') $shareImageUrl = app_url('assets/images/social-card.png');
+$socialCardVersion = substr(hash('sha256', json_encode([$identity, $profile['avatar_url'] ?? '', $profile['login'] ?? ''], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: ''), 0, 16);
+$shareImageUrl = $customShareImage !== ''
+    ? app_url('media/share-card?v=' . rawurlencode($shareImageVersion))
+    : app_url('media/social-card.svg?v=' . $socialCardVersion);
 $sameAs = [$profileUrl];
 if ($websiteUrl !== '' && filter_var($websiteUrl, FILTER_VALIDATE_URL)) $sameAs[] = $websiteUrl;
 foreach ($socialLinks as $socialLink) {
@@ -67,9 +68,9 @@ $metaTitle = $displayName . ' · ' . ($jobTitle !== '' ? $jobTitle : 'Developer 
     <meta property="og:description" content="<?= e($description) ?>">
     <meta property="og:url" content="<?= e($canonicalUrl) ?>">
     <meta property="og:image" content="<?= e($shareImageUrl) ?>">
-    <?php if ($customShareImage !== ''): ?><meta property="og:image:type" content="<?= e(match (strtolower(pathinfo($customShareImage, PATHINFO_EXTENSION))) { 'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => 'image/png' }) ?>">
-    <?php if (is_array($shareImageDimensions)): ?><meta property="og:image:width" content="<?= e((string)$shareImageDimensions[0]) ?>">
-    <meta property="og:image:height" content="<?= e((string)$shareImageDimensions[1]) ?>"><?php endif; ?><?php endif; ?>
+    <meta property="og:image:type" content="<?= $customShareImage !== '' ? e(match (strtolower(pathinfo($customShareImage, PATHINFO_EXTENSION))) { 'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => 'image/png' }) : 'image/svg+xml' ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="<?= e($displayName . ($jobTitle !== '' ? ' · ' . $jobTitle : '')) ?>">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<?= e($metaTitle) ?>">
@@ -77,8 +78,8 @@ $metaTitle = $displayName . ' · ' . ($jobTitle !== '' ? $jobTitle : 'Developer 
     <meta name="twitter:image" content="<?= e($shareImageUrl) ?>">
     <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <title><?= e($metaTitle) ?></title>
-    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.7">
-    <script src="/assets/js/main.js?v=1.0.7" defer></script>
+    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.8">
+    <script src="/assets/js/main.js?v=1.0.8" defer></script>
 </head>
 <body>
     <?php require APP_ROOT . '/views/public/partials/header.php'; ?>

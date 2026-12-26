@@ -34,6 +34,28 @@ if (rtrim($requestedPath, '/') === '/media/share-card') {
     exit;
 }
 
+// Dynamic GitHub-themed Open Graph image, populated from the live profile and local identity settings.
+if (rtrim($requestedPath, '/') === '/media/social-card.svg') {
+    if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+        header('Allow: GET, HEAD');
+        http_response_code(405);
+        exit;
+    }
+    try {
+        $profile = (new GithubService())->profile();
+        $svg = render_profile_social_card($profile);
+        header('Content-Type: image/svg+xml; charset=UTF-8');
+        header('Content-Length: ' . strlen($svg));
+        header('Cache-Control: public, max-age=3600, stale-while-revalidate=86400');
+        header('X-Content-Type-Options: nosniff');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $svg;
+    } catch (Throwable $exception) {
+        Logger::warning('Could not render dynamic social card.', ['error' => $exception->getMessage()]);
+        http_response_code(503);
+    }
+    exit;
+}
+
 $installationStatus = Database::installationStatus();
 if ($installationStatus === false) {
     http_response_code(503);

@@ -12,8 +12,8 @@
         <div class="form-row"><label for="share_image">Social sharing image</label>
             <?php if ($shareImageFile !== '' && is_file(APP_ROOT . '/storage/media/' . $shareImageFile)): ?><img class="share-image-preview" src="/media/share-card?v=<?= e((string)filemtime(APP_ROOT . '/storage/media/' . $shareImageFile)) ?>" alt="Current social sharing image preview"><?php endif; ?>
             <input class="admin-input" id="share_image" name="share_image" type="file" accept="image/png,image/jpeg,image/webp">
-            <span class="form-help">PNG, JPG or WebP; 600×315 minimum, 1200×630 ratio, maximum 5 MB. If no custom image is set, the GitHub avatar is used automatically.</span>
-            <?php if ($shareImageFile !== ''): ?><label class="admin-checkbox"><input type="checkbox" name="remove_share_image" value="1"> Remove custom image and use GitHub avatar</label><?php endif; ?>
+            <span class="form-help">PNG, JPG or WebP; 600×315 minimum, 1200×630 ratio, maximum 5 MB. If no custom image is set, a GitHub-themed 1200×630 card is generated automatically using your profile photo and professional identity details.</span>
+            <?php if ($shareImageFile !== ''): ?><label class="admin-checkbox"><input type="checkbox" name="remove_share_image" value="1"> Remove custom image and use the generated profile card</label><?php endif; ?>
         </div>
         <div class="admin-actions"><button class="admin-button" type="submit">Save identity & SEO</button></div>
     </form>
