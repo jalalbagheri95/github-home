@@ -19,7 +19,15 @@ fi
 
 mkdir -p release
 output="release/github-home-$version.zip"
-git archive --format=zip --output="$output" "$tag"
+if [ "$version" = "1.0.5" ]; then
+    # One-time bootstrap compatibility: v1.0.4's updater only accepts assets/css and assets/js.
+    # These static assets are already present on v1.0.4 installations; the new allowlist
+    # becomes active as soon as config/updater.php from this release is installed.
+    git archive --format=zip --output="$output" "$tag" -- . ':(exclude)assets/favicon.svg' ':(exclude)assets/images/**'
+else
+    git archive --format=zip --output="$output" "$tag"
+fi
 unzip -t "$output" >/dev/null
+php scripts/validate-release.php "$output"
 sha256sum "$output"
 printf 'Release package created: %s\n' "$output"

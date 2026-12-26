@@ -62,8 +62,8 @@ $metaTitle = $displayName . ' · ' . (($activeTab ?? '') === 'repositories' ? 'R
     <meta name="twitter:image" content="<?= e($shareImageUrl) ?>">
     <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <title><?= e($metaTitle) ?></title>
-    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.4">
-    <script src="/assets/js/main.js?v=1.0.4" defer></script>
+    <link rel="stylesheet" href="/assets/css/main.css?v=1.0.5">
+    <script src="/assets/js/main.js?v=1.0.5" defer></script>
 </head>
 <body>
     <?php require APP_ROOT . '/views/public/partials/header.php'; ?>

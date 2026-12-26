@@ -6,3 +6,6 @@ cache export-ignore
 cache/** export-ignore
 /release export-ignore
 /scripts export-ignore
+config/database.local.php export-ignore
+storage export-ignore
+storage/** export-ignore

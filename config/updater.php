@@ -138,8 +138,11 @@ final class AppUpdater
                         throw new RuntimeException('Symbolic links are not allowed in update archives.');
                     }
                 }
-                if (!self::allowedPath($name)) {
+                if (!self::isAllowedPath($name)) {
                     throw new RuntimeException('The release archive contains a file outside the update allowlist: ' . $name);
+                }
+                if (isset($files[$name])) {
+                    throw new RuntimeException('The release archive contains a duplicate file path: ' . $name);
                 }
                 $contents = $zip->getFromIndex($i);
                 if (!is_string($contents)) {
@@ -215,19 +218,55 @@ final class AppUpdater
         }
     }
 
-    private static function allowedPath(string $path): bool
+    /** Return true only for application files that are safe to replace from a release. */
+    public static function isAllowedPath(string $path): bool
     {
-        if (in_array($path, ['.htaccess', 'README.md', 'index.php', 'panel.php', 'llms.txt', 'robots.txt'], true)) {
+        if ($path === '' || str_contains($path, "\0") || str_contains($path, '\\') || str_starts_with($path, '/') || str_ends_with($path, '/')) {
+            return false;
+        }
+        if (in_array($path, ['.htaccess', 'config/.htaccess', 'views/.htaccess'], true)) {
             return true;
         }
-        if ($path === 'views/.htaccess') {
+        $segments = explode('/', $path);
+        foreach ($segments as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..' || str_starts_with($segment, '.')) {
+                return false;
+            }
+        }
+
+        // Installation-specific state and credentials are never update targets.
+        if ($segments[0] === 'storage' || $segments[0] === 'cache' || $path === 'config/database.local.php' || $path === '.env') {
+            return false;
+        }
+
+        // Explicit root-level application entry points and documentation.
+        if (in_array($path, ['README.md', 'index.php', 'panel.php', 'llms.txt', 'robots.txt'], true)) {
             return true;
         }
-        if (str_starts_with($path, 'config/')) {
-            return $path !== 'config/database.local.php' && preg_match('#^config/[A-Za-z0-9._-]+$#', $path) === 1;
+
+        // Only known application configuration files may be replaced.
+        if (count($segments) === 2 && $segments[0] === 'config') {
+            return in_array($segments[1], [
+                'bootstrap.php', 'cache.php', 'database.php', 'github.php',
+                'helpers.php', 'installer.php', 'logger.php', 'security.php', 'updater.php',
+            ], true);
         }
-        return preg_match('#^(?:assets/(?:css|js)/[A-Za-z0-9._/-]+|views/(?:admin|errors|layouts|public)/[A-Za-z0-9._/-]+)$#', $path) === 1
-            && !str_contains($path, '/../');
+
+        // PHP templates are executable application code; arbitrary files are not.
+        if (count($segments) >= 2 && $segments[0] === 'views') {
+            return in_array($segments[1], ['admin', 'errors', 'layouts', 'public'], true)
+                && strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'php';
+        }
+
+        // All static asset subdirectories are supported, but executable files are not.
+        if (count($segments) >= 2 && $segments[0] === 'assets') {
+            return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), [
+                'avif', 'css', 'eot', 'gif', 'ico', 'jpeg', 'jpg', 'js', 'json', 'map',
+                'mjs', 'otf', 'png', 'svg', 'txt', 'ttf', 'webp', 'woff', 'woff2',
+            ], true);
+        }
+
+        return false;
     }
 
     private static function download(string $url, string $destination, int $expectedSize): void
